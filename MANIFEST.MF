@@ -8,4 +8,4 @@ Plugin-Mainversion: 18746
 Plugin-Minimum-Java-Version: 17
 Plugin-Canloadatruntime: true
 Author: Patrik_B
-Plugin-Version: 1.3.6
+Plugin-Version: 1.3.7

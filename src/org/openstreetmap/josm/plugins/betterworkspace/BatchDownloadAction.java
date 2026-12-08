@@ -138,6 +138,7 @@ final class BatchDownloadAction extends JosmAction {
             return;
         }
         ProgressDialog.setMessage(prog, "Downloading feature " + (index + 1) + " of " + features.size() + "...");
+        ProgressDialog.setProgress(prog, index, features.size());
         Bounds bounds = boundsOf(features.get(index).getBBox());
         DownloadOsmTask task = new DownloadOsmTask();
         state.currentDownload = task;

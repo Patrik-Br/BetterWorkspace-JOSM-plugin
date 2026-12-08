@@ -154,6 +154,11 @@ aborts whichever download is currently in flight, disposes the dialog, and tells
 features got downloaded before you stopped it. Whatever was downloaded up to that point stays in
 the new layer.
 
+The dialog's bar shows how many features are done, and the same progress appears on JOSM's taskbar
+button on Windows (or its dock icon on macOS), so you can follow a long run while JOSM is minimized
+or behind other windows. Most Linux desktops don't support taskbar progress, so there it's only
+shown in the dialog.
+
 ## Quick TMS
 
 **Quick TMS...** previews a TMS layer without going through JOSM's own **Preferences → Imagery → +TMS**, which
