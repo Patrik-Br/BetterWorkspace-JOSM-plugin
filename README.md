@@ -250,8 +250,9 @@ You can turn this feature off by changing status of `betterworkspace.todo.keepdo
 **Manage validation rules...** opens a dialog to individually enable/disable extra validator
 checks this plugin adds, grouped into:
 
-- **Regular** (fast, always cheap to run): *Residential with multiple place nodes*, *Hamlet/village
-  building count mismatch*.
+- **Regular** (fast, always cheap to run): *Hamlet/village building count mismatch*, *Residential
+  landuse without place node*, *Residential landuse with multiple place nodes*, *Place node outside
+  residential area* (skips `place=isolated_dwelling` and `place=locality`).
 - **Possibly slow** (heavier geometry checks over many objects at once - may take noticeably longer
   on large downloads or slower machines; handy for third-pass validation, but not limited to it):
   *Highway classification mismatch*, *Residential area without a highway*, *Overlapping landuse
@@ -259,6 +260,11 @@ checks this plugin adds, grouped into:
 
 All of them are **off by default** - turn on whichever you want from the dialog, one checkbox each,
 applied immediately, no separate Apply step. Hover a rule for its full description. 
+
+*Residential landuse without place node* and *Place node outside residential area* replace the
+[3rdPassJOSMRules](https://github.com/MissingMaps/3rdPassJOSMRules) validator rules file. If you
+added that file in JOSM's validator preferences, remove it there and turn these two rules on
+instead, otherwise you'll get every warning twice.
 
 ## Credits
 
@@ -290,6 +296,6 @@ Kuhr, bundled under the BSD 3-Clause License. Its license text ships inside the 
 | `CreateFilterFromTagAction.java` | Adds "Create filter from Key/Value" to the built-in Tags/Memberships panel's right-click menu |
 | `ManageValidationRulesAction.java` / `ValidationRulesDialog.java` | Dialog to toggle the validation rules below on/off |
 | `validation/BwValidationConfig.java` / `BwTest.java` | Registry, on/off persistence, and shared base class for the validation rules |
-| `validation/ResidentialMultiplePlaceNodes.java`, `HamletVillageTaggingMismatch.java`, `HighwayClassificationMismatch.java`, `ResidentialWithoutHighway.java`, `OverlappingLanduseAreas.java`, `BuildingOverlappingResidentialArea.java` | The validation rules themselves |
+| `validation/ResidentialMultiplePlaceNodes.java`, `HamletVillageTaggingMismatch.java`, `ResidentialWithoutPlaceNode.java`, `PlaceNodeOutsideResidential.java`, `HighwayClassificationMismatch.java`, `ResidentialWithoutHighway.java`, `OverlappingLanduseAreas.java`, `BuildingOverlappingResidentialArea.java` | The validation rules themselves |
 | `validation/BwResidentialArea.java` / `BwLanduseArea.java` | Shared geometry helpers (ring-stitching, point-in-polygon, hole-aware overlap) used by the rules above |
 

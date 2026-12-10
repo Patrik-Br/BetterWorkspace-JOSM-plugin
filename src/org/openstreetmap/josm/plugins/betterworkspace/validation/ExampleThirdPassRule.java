@@ -30,7 +30,7 @@ public class ExampleThirdPassRule extends BwTest {
 
     public ExampleThirdPassRule() {
         super("example-third-pass-rule",
-              I18n.tr("BW: Example third-pass rule"),
+              I18n.tr("BetterWorkspace: Example third-pass rule"),
               I18n.tr("Replace this description with what the rule checks. Slow — off by default."));
     }
 

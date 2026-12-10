@@ -29,7 +29,7 @@ public class ExampleRegularRule extends BwTest {
 
     public ExampleRegularRule() {
         super("example-regular-rule",
-              I18n.tr("BW: Example regular rule"),
+              I18n.tr("BetterWorkspace: Example regular rule"),
               I18n.tr("Replace this description with what the rule checks."));
     }
 

@@ -20,8 +20,10 @@ import org.openstreetmap.josm.plugins.betterworkspace.validation.BuildingOverlap
 import org.openstreetmap.josm.plugins.betterworkspace.validation.HamletVillageTaggingMismatch;
 import org.openstreetmap.josm.plugins.betterworkspace.validation.HighwayClassificationMismatch;
 import org.openstreetmap.josm.plugins.betterworkspace.validation.OverlappingLanduseAreas;
+import org.openstreetmap.josm.plugins.betterworkspace.validation.PlaceNodeOutsideResidential;
 import org.openstreetmap.josm.plugins.betterworkspace.validation.ResidentialMultiplePlaceNodes;
 import org.openstreetmap.josm.plugins.betterworkspace.validation.ResidentialWithoutHighway;
+import org.openstreetmap.josm.plugins.betterworkspace.validation.ResidentialWithoutPlaceNode;
 import org.openstreetmap.josm.plugins.panelorder.ArrangePanelsDialog;
 import org.openstreetmap.josm.plugins.panelorder.PanelReorderer;
 import org.openstreetmap.josm.spi.preferences.Config;
@@ -49,6 +51,8 @@ public class BetterWorkspacePlugin extends Plugin {
 
         safely("residential-multiple-place-nodes validator", () -> OsmValidator.addTest(ResidentialMultiplePlaceNodes.class));
         safely("hamlet/village tagging mismatch validator", () -> OsmValidator.addTest(HamletVillageTaggingMismatch.class));
+        safely("residential without place node validator", () -> OsmValidator.addTest(ResidentialWithoutPlaceNode.class));
+        safely("place node outside residential validator", () -> OsmValidator.addTest(PlaceNodeOutsideResidential.class));
         safely("highway classification mismatch validator", () -> OsmValidator.addTest(HighwayClassificationMismatch.class));
         safely("residential without highway validator", () -> OsmValidator.addTest(ResidentialWithoutHighway.class));
         safely("overlapping landuse areas validator", () -> OsmValidator.addTest(OverlappingLanduseAreas.class));

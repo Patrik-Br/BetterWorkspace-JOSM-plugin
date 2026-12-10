@@ -31,7 +31,7 @@ public class BuildingOverlappingResidentialArea extends BwTest {
 
     public BuildingOverlappingResidentialArea() {
         super("building-overlaps-residential-landuse",
-              I18n.tr("BW: Building overlapping residential landuse"),
+              I18n.tr("BetterWorkspace: Building overlapping residential landuse"),
               I18n.tr("Flags building=* areas whose true extent genuinely crosses the boundary of a "
                     + "landuse=residential area, rather than sitting entirely inside or outside it. "
                     + "Only runs in third-pass mode."));

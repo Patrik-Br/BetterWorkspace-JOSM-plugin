@@ -27,7 +27,7 @@ public class ResidentialWithoutHighway extends BwTest {
 
     public ResidentialWithoutHighway() {
         super("residential-without-highway",
-              I18n.tr("BW: Residential area without a highway"),
+              I18n.tr("BetterWorkspace: Residential area without a highway"),
               I18n.tr("Flags landuse=residential areas with no highway way passing through or touching them. "
                     + "Only runs in third-pass mode."));
     }

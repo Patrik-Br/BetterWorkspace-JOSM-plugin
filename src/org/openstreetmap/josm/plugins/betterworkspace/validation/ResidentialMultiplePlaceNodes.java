@@ -23,7 +23,7 @@ public class ResidentialMultiplePlaceNodes extends BwTest {
 
     public ResidentialMultiplePlaceNodes() {
         super("residential-multiple-place-nodes",
-              I18n.tr("BW: Residential with multiple place nodes"),
+              I18n.tr("BetterWorkspace: Residential landuse with multiple place nodes"),
               I18n.tr("Flags landuse=residential areas that contain more than one node tagged with place=*."));
     }
 
@@ -63,7 +63,7 @@ public class ResidentialMultiplePlaceNodes extends BwTest {
                 }
                 if (count > 1) {
                     errors.add(TestError.builder(this, Severity.WARNING, CODE)
-                            .message(I18n.tr("Residential area with multiple place nodes - BetterWorkspace"))
+                            .message(I18n.tr("Residential landuse with multiple place nodes - BetterWorkspace"))
                             .primitives(area.primitive)
                             .build());
                 }

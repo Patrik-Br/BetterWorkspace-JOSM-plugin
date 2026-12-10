@@ -32,7 +32,7 @@ public class HamletVillageTaggingMismatch extends BwTest {
 
     public HamletVillageTaggingMismatch() {
         super("hamlet-village-mismatch",
-              I18n.tr("BW: Hamlet/village building count mismatch"),
+              I18n.tr("BetterWorkspace: Hamlet/village building count mismatch"),
               I18n.tr("Flags place=hamlet or place=village nodes whose enclosing residential area building count "
                     + "disagrees with the classification (hamlet < 15 buildings, village >= 15 buildings)."));
     }

@@ -26,7 +26,7 @@ public class HighwayClassificationMismatch extends BwTest {
 
     public HighwayClassificationMismatch() {
         super("highway-classification-mismatch",
-              I18n.tr("BW: Highway classification mismatch"),
+              I18n.tr("BetterWorkspace: Highway classification mismatch"),
               I18n.tr("Flags highway ways sandwiched between end-to-end connected ways of the same "
                     + "differing classification at both endpoints. Only runs in third-pass mode."));
     }

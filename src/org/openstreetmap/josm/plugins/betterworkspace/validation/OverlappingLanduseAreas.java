@@ -28,7 +28,7 @@ public class OverlappingLanduseAreas extends BwTest {
 
     public OverlappingLanduseAreas() {
         super("overlapping-landuse-areas",
-              I18n.tr("BW: Overlapping landuse areas"),
+              I18n.tr("BetterWorkspace: Overlapping landuse areas"),
               I18n.tr("Flags landuse=* areas whose true extents genuinely overlap, ignoring shared "
                     + "boundaries such as an area that exactly fills another area's hole. Only runs in third-pass mode."));
     }

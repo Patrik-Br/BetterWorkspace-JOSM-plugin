@@ -15,14 +15,25 @@ public final class BwValidationConfig {
 
     /** Every rule the plugin registers, in dialog display order. */
     public static final List<BwRuleInfo> RULES = List.of(
-            new BwRuleInfo("residential-multiple-place-nodes",
-                    I18n.tr("Residential with multiple place nodes"),
-                    I18n.tr("Flags landuse=residential areas that contain more than one node tagged with place=*."),
-                    false, false),
             new BwRuleInfo("hamlet-village-mismatch",
                     I18n.tr("Hamlet/village building count mismatch"),
                     I18n.tr("Counts buildings inside each residential area and flags its place=hamlet/village "
                           + "node if the count doesn't match: hamlet expects <15 buildings, village expects >=15."),
+                    false, false),
+            new BwRuleInfo("residential-without-place-node",
+                    I18n.tr("Residential landuse without place node"),
+                    I18n.tr("Flags landuse=residential areas that don't contain any node tagged with place=*."),
+                    false, false),
+            // The id predates the rename to "Residential landuse ..." - kept so users' on/off setting survives.
+            new BwRuleInfo("residential-multiple-place-nodes",
+                    I18n.tr("Residential landuse with multiple place nodes (not always an error)"),
+                    I18n.tr("Flags landuse=residential areas that contain more than one node tagged with place=*."),
+                    false, false),
+            new BwRuleInfo("place-node-outside-residential",
+                    I18n.tr("Place node outside residential area"),
+                    I18n.tr("Flags nodes tagged with place=* that aren't inside any landuse=residential area. "
+                          + "place=isolated_dwelling and place=locality are not flagged, as they normally sit "
+                          + "outside residential areas."),
                     false, false),
             new BwRuleInfo("highway-classification-mismatch",
                     I18n.tr("Highway classification mismatch"),
