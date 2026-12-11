@@ -13,10 +13,17 @@ if ! ls lib/twelvemonkeys/imageio-webp-*.jar >/dev/null 2>&1; then
     echo "lib/twelvemonkeys/ jars not found - they are needed for the built-in WebP support."
     exit 1
 fi
+if [ ! -f data/betterworkspace/tm-aoi-index.csv ]; then
+    echo "data/betterworkspace/tm-aoi-index.csv not found - run update-tm-index.sh to build it."
+    exit 1
+fi
 
 rm -rf build
 mkdir -p build
 cp -r images build/images
+# The bundled HOT TM project index used by "Find HOT TM projects" (see update-tm-index.sh).
+mkdir -p build/data/betterworkspace
+cp data/betterworkspace/tm-aoi-index.csv build/data/betterworkspace/
 
 echo "Compiling..."
 find src -name "*.java" > .sources.txt

@@ -5,12 +5,16 @@ Workspace tweaks for JOSM. All menu-driven features live under **More tools → 
 it to your toolbar via JOSM's own Preferences → Shortcuts / toolbar customization), in this order:
 - Load a HOT Tasking Manager project's task grid as a data layer — including **private and draft
   projects you have access to** — via your personal TM API token.
+- Find HOT TM projects — built for HOT TM project managers. Select an area (e.g. AOI of your project) and load every published and
+  archived HOT Tasking Manager project whose area overlaps it as a new layer, with a CSV export
+  (with your TM API token, also private projects you can access and draft projects you manage) —
+  see [Find HOT TM projects](#find-hot-tm-projects) below.
 - Toggle the visibility of the currently active layer - handy as keyboard shortcut
 - Multi-validation prep — adding tasks into todolist (select all ways in the layer below the active one and add them to the todo plugin's list, for paging through task borders during validation) - also handy as keyboard shortcut
 - Manage validation rules — additional validator checks that wouldn't be possible using only validator rules (landuse/place/highway QA), individually toggled on/off, split into fast "Regular" and heavier "Possibly slow" groups.
 - Quick TMS — Quickly load TMS link as imagery layer without the need of storing it in your settings
 - Load Esri Imagery Date Grid — loads Esri World Imagery's real per-tile acquisition dates for the current view as a data layer 
-  - First time you run this feature it will create "BetterWorkspace: Esri Imagery Dates" map paint style. You can right click it in the  Map Paint Styles window and change the colors in Style settings
+  - The dates are drawn by the plugin's [map paint style](#betterworkspace-paint-style), whose colors you can change
 - Secondary view-only map window that tracks the main view, with its own independent set of active layers.
 - Batch download v2 — downloads OSM data into a new layer around every selected feature (or every
   feature in the active layer if none are selected), one at a time in the background with no popups
@@ -34,6 +38,7 @@ below.
 ```
 BetterWorkspace
 ├── Load HOT TM Task Grid...
+├── Find HOT TM projects
 ├── Set HOT TM API Token...
 ├── Toggle active layer visibility
 ├── Multi-validation prep (add task borders to todo)
@@ -52,18 +57,23 @@ BetterWorkspace
 
 This plugin talks to two external HTTP APIs - the HOT Tasking Manager API and Esri's World Imagery
 "Citations" service. Both are called **only in direct response to a menu click**: nothing in this
-plugin polls, auto-refreshes, retries in a loop, or runs on any kind of timer or schedule.
+plugin polls, auto-refreshes, retries endlessly, or runs on any kind of timer or schedule.
 
-|  | HOT Tasking Manager | Esri World Imagery (Citations) |
-|---|---|---|
-| Triggered by | **Load HOT TM Task Grid...** | **Load Esri Imagery Date Grid...** |
-| Requests per click | 1 | 1 |
-| Query scope | One project's task grid | Current map view only |
-| Client-side size cap | n/a (a task grid is already small) | refused outright above 50 km across the view |
-| Server-side cap | n/a | Esri caps every response at 100 features (`maxRecordCount`) regardless - detected via `exceededTransferLimit` and reported to the user rather than silently shown as an incomplete grid |
-| Fields requested | n/a (task grid GeoJSON as-is) | only the 6 fields actually used, via `outFields=...` - never `outFields=*` |
-| Timeouts | 15s connect / 30s read | 15s connect / 30s read |
-| Identifies itself | `User-Agent: BetterWorkspace-JOSMPlugin/<version>` | same |
+|  | HOT Tasking Manager: task grid | HOT Tasking Manager: find projects | Esri World Imagery (Citations) |
+|---|---|---|---|
+| Triggered by | **Load HOT TM Task Grid...** | **Find HOT TM projects** | **Load Esri Imagery Date Grid...** |
+| Requests per click | 1 | 1 for TM's project list (reused for 15 minutes, so searching again doesn't download it again), then 1 per candidate project (its outline) and 1 more per overlapping project (its details) - **one at a time, at most 2 a second**, and only one search at a time | 1 |
+| Query scope | One project's task grid | Only candidates: projects whose bounding box (from the [bundled index](#how-it-finds-projects)) overlaps the selected area, or - for projects not in the index - whose centre is within ~220 km of it | Current map view only |
+| Client-side size cap | n/a (a task grid is already small) | above 200 candidates the user is asked first, with a time estimate; above 1,500 the search is refused ("select a smaller area"). **Cancel** stops at once | refused outright above 50 km across the view |
+| Server-side cap | n/a | n/a | Esri caps every response at 100 features (`maxRecordCount`) regardless - detected via `exceededTransferLimit` and reported to the user rather than silently shown as an incomplete grid |
+| Fields requested | n/a (task grid GeoJSON as-is) | n/a (TM's project list, project outline and project summary as-is) | only the 6 fields actually used, via `outFields=...` - never `outFields=*` |
+| When the server struggles | the error is shown | a request is retried at most twice (after 2 s and 5 s); HTTP 429 waits the `Retry-After` TM asks for (up to 60 s, otherwise it stops); **the whole search stops after 3 projects in a row fail**, and says the results are incomplete | the error is shown |
+| Timeouts | 15s connect / 30s read | 15s connect / 60s read (the project list is ~2 MB) | 15s connect / 30s read |
+| Identifies itself | `User-Agent: BetterWorkspace-JOSMPlugin/<version>` | same | same |
+
+The bounding-box index that **Find HOT TM projects** relies on ships inside the plugin, so users'
+plugins never rebuild it. It's refreshed by the maintainer before a release, with its own
+rate-limited tool - see [Updating the index](#updating-the-index-maintainers).
 
 The 50 km cap on the Esri query is doing two jobs at once: it keeps each request small, and it avoids
 the alternative failure mode of a large view silently coming back truncated at Esri's 100-feature limit
@@ -81,6 +91,88 @@ ever sent to the HOT Tasking Manager API itself, over HTTPS.
 - The token expires roughly 7 days after your last TM login — re-copy it periodically.
 - **Load HOT TM Task Grid...** works for public projects too (no token needed), so it's a drop-in
   replacement for the Ctrl+L workflow either way, and remembers the last project ID you entered.
+
+## Find HOT TM projects
+
+Are you creating a new HOT TM project and want to know which HOT Tasking Manager projects are/were in your area of interest (AOI)? Select one or more polygons - closed ways
+and/or multipolygons, e.g. admin 2 boundary - and click **Find HOT TM projects**. Every
+**published and archived** project whose area of interest (AOI) overlaps the selection is loaded as
+a new layer, "HOT TM projects – <area name>":
+
+- **One object per project**: a closed way, or a multipolygon when the AOI has several parts or
+  holes. Its tags are `project_id`, `name`, `status`, `private`, `organisation`, `campaigns`,
+  `author`, `created`, `last_updated`, `percent_mapped`, `percent_validated`,
+  `percent_bad_imagery`, `mapping_types`, `database`, `changeset_comment` and `tm_url`.
+- **The layer can't be uploaded, and OSM data can't be downloaded into it**.
+- Projects are drawn by the plugin's [map paint style](#betterworkspace-paint-style)
+  "BetterWorkspace paint style", added the first time: published projects red, archived orange,
+  drafts purple, each labelled with its project number ("#12256"). Under its Style settings → **HOT TM projects** you can
+  change the colors, turn the fill off, and choose what the labels show: the project number, its
+  name and its mapping types, each on or off, e.g. "#12256 Project name (BUILDINGS; ROADS)".
+- The results dialog shows the counts and offers **Save as CSV...**. The CSV has one row per
+  project, with the layer's tags plus `priority`, `difficulty`, `country_tag`, `aoi_km2`,
+  `overlap_km2`, `overlap_pct` (the share of the project inside your area) and `fully_inside`. It
+  opens with accents intact in Excel. Its default name is `<area name>_TM_projects_<date>.csv`.
+- With your [TM API token](#hot-tasking-manager-task-grid-loading-privatedraft-projects) set,
+  **private projects you have access to** and **draft projects you manage** are searched too. If TM
+  rejects the token (it expires after about a week), the search carries on with public projects
+  and says so.
+- Outlines that only touch your area don't count. An overlap must have some area.
+
+### How it finds projects
+
+The TM API can't search by area. Its project list gives only each project's centre point, and each
+outline is a separate request. Checking every project would mean ~16,500 requests per search.
+Checking only projects centred nearby misses projects split into scattered parts, and very large
+ones: about 4% of projects reach more than 165 km from their centre. So the plugin ships with an
+index of every public published and archived project's bounding box
+(`data/betterworkspace/tm-aoi-index.csv`), and a search goes like this:
+
+1. Download TM's current project list (one request, ~2 MB). This keeps the search up to date
+   with projects archived, deleted or published since the index was built.
+2. Pick the candidates. A project in the index is a candidate if its bounding box overlaps your
+   area itself, not just your area's bounding box. A project that isn't in the index (published
+   after the index was built, or private or draft) is a candidate if its centre is within ~220 km
+   of your area's bounding box.
+3. For each candidate, one at a time: download its outline and test it exactly against your area.
+   For each one that overlaps, download its details.
+
+For example, Chad's Wadi Fira province (~52,000 km²) has 24 candidates, 21 of which overlap: 46
+requests in under 30 seconds. With more than 200 candidates the plugin asks before going on; with
+more than 1,500 (roughly a large country) it refuses, to keep the load on the Tasking Manager low.
+
+Areas (`aoi_km2`, `overlap_km2`) are measured on the WGS84 ellipsoid, as GIS tools do.
+
+**Limits:**
+- Projects newer than the index, and private and draft projects, are found by the ~220 km centre
+  check. A very spread-out one centred farther away can be missed. Each plugin release ships a
+  refreshed index.
+- The check uses each project's AOI. If a project's task squares weren't clipped to the AOI, they
+  can reach slightly beyond it.
+- Draft projects are searched only with your TM API token, and only those you manage.
+
+### Updating the index (done by Patrik once per plugin release)
+
+Run `update-tm-index.bat` (Windows) or `./update-tm-index.sh` **before each release**, then commit
+`data/betterworkspace/tm-aoi-index.csv`. It needs a JDK 17+ and `lib/josm-tested.jar` (for its JSON
+library), the same as `build.bat`. `build.bat` / `build.sh` copy the index into the jar and stop if
+it's missing.
+
+The tool (`tools/UpdateTmAoiIndex.java`) downloads TM's current list and drops projects that are no
+longer public. It then fetches the outlines of projects that aren't in the index yet, so a refresh
+only costs as many requests as there are new projects. It's built to be gentle on TM:
+- It never sends a token, so private and draft projects can't end up in the index. A project that
+  goes back to draft or private is dropped on the next refresh.
+- One request at a time, at most ~3 a second.
+- On HTTP 429 it waits the `Retry-After` TM asks for (60 s if none). On server errors it backs off
+  for 10, 30 and 90 s.
+- It stops after 5 projects in a row fail.
+- Progress is saved every 250 projects, so a stopped run resumes where it left off.
+- A few TM outlines were drawn on a map scrolled round the world (e.g. at 440° east); their boxes
+  are shifted back within ±180°, as the plugin does with the outlines themselves.
+
+The first full build (16,493 projects, December 2026) took about 1 hour 40 minutes, with no errors
+or slow-down requests from TM. A refresh with nothing new takes a few seconds.
 
 ## HOT Tasking Manager imagery offset
 
@@ -187,11 +279,13 @@ real acquisition date (`date`, e.g. `2025-09-06`) plus resolution, accuracy and 
   Zoom in and retry if asked.
 - If a (still <50 km) view is dense enough to hit that 100-footprint cap anyway, you're warned that the
   grid is incomplete rather than shown a silently partial one.
-- Each footprint's date is also drawn directly on the map (not just in the tags panel), via a small
-  map paint style the plugin registers the first time this runs (**Preferences → Map Paint Styles** as
-  "BetterWorkspace: Esri Imagery Dates"). It visualise attribute "date" for any object with attribute "SRC_RES" so should be safe to leave enabled permanently
-- Text and outline color are both user-adjustable from Map Paint Styles window → right click → Style settings
-  (defaults: white `#FFFFFF` text, orange `#FF9933` outline)
+- Each footprint's date is also drawn directly on the map (not just in the tags panel), via the
+  plugin's [map paint style](#betterworkspace-paint-style) "BetterWorkspace paint style",
+  added the first time this runs. It only draws objects with the attribute "SRC_RES", so it's safe
+  to leave enabled permanently.
+- Text and outline color can be changed under Map Paint Styles window → right click
+  "BetterWorkspace paint style" → Style settings → **Esri imagery dates** (defaults: white `#FFFFFF`
+  text, orange `#FF9933` outline)
 
 **A date only applies at the zoom level its footprint covers.** World Imagery isn't one uniform
 image - it's a resolution-stratified mosaic, so the same spot commonly has several *overlapping*
@@ -203,10 +297,33 @@ instead (replacing Esri's raw fields rather than duplicating them, so there's on
 not two names for the same thing).
 
 By default the on-map label is still just the plain date, e.g. `2025-12-20`, to keep the map
-uncluttered. Turn on **Display zoom levels** (Map Paint Styles window → right click this style →
-Style settings) to show the zoom range alongside it instead, e.g. `2025-12-20 (z=12-19)` - handy
+uncluttered. Turn on **Show zoom levels next to the date** (Map Paint Styles window → right click
+"BetterWorkspace paint style" → Style settings → Esri imagery dates) to show the zoom range alongside it
+instead, e.g. `2025-12-20 (z=12-19)` - handy
 when you suspect the imagery differs by zoom and want to check without opening the tags panel for
 every footprint.
+
+## BetterWorkspace paint style
+
+The layers the plugin creates (the Esri imagery date grid and the HOT TM projects) are drawn by one
+map paint style, **"BetterWorkspace paint style"**, which the plugin adds the first time you load
+one of them. It only draws the plugin's own layers (objects with `SRC_RES` or `tm_url`), so it's
+safe to leave enabled.
+
+Right-click it in the **Map Paint Styles** panel → **Style settings** to change how they look:
+
+| Submenu | Settings (defaults) |
+|---|---|
+| Esri imagery dates | Date outline color (orange `#FF9933`), Date text color (white), Show zoom levels next to the date (off) |
+| HOT TM projects | Published project color (red `#D73F3F`), Archived project color (orange `#E07B26`), Draft project color (purple `#9B59B6`), Fill project areas (on), Label text color (white), Show project number (#id) (on), Show project name (off), Show mapping types (off) |
+
+The three "Show ..." label settings of HOT TM projects work independently: a label shows whichever
+parts are on, e.g. `#12256`, `#12256 Project name` or `#12256 Project name (BUILDINGS; ROADS)`.
+JOSM adds its own **Toggle all settings** item to the top of each submenu.
+
+Before 1.3.8 the plugin added a separate "BetterWorkspace: Esri Imagery Dates" style. It's removed
+automatically the first time "BetterWorkspace paint style" is added. Colors you had changed in the
+old style go back to the defaults once.
 
 ## Secondary Map View
 
@@ -282,6 +399,8 @@ Kuhr, bundled under the BSD 3-Clause License. Its license text ships inside the 
 | `BetterWorkspacePlugin.java` | Entry point, builds the "More tools → BetterWorkspace" menu |
 | `ArrangePanelsDialog.java` / `PanelReorderer.java` | Reorder the docked side panels; order remembered across restarts |
 | `LoadTmTaskGridAction.java` | Loads a HOT TM project's task grid, including private/draft projects |
+| `FindTmProjectsAction.java` / `TmProjectSearch.java` | Find HOT TM projects: selection, progress, layer, results dialog and CSV / the search itself (bundled index, TM requests, overlap geometry), with no UI so it can be tested on its own |
+| `tools/UpdateTmAoiIndex.java` | Builds and refreshes the bundled `data/betterworkspace/tm-aoi-index.csv` (run via `update-tm-index.bat`/`.sh`); not part of the plugin jar |
 | `TmImageryOffsetSync.java` | Auto-applies a HOT TM project's imagery offset when its task is opened in JOSM |
 | `WebPSupport.java` | Registers the bundled TwelveMonkeys WebP decoder (`lib/twelvemonkeys/`, merged into the jar by `build.bat`/`build.sh`) with Java, so JOSM can read `.webp` tiles |
 | `SetTmApiTokenAction.java` / `TmApiToken.java` | Save/use your personal HOT TM API token |
@@ -290,7 +409,8 @@ Kuhr, bundled under the BSD 3-Clause License. Its license text ships inside the 
 | `TodoBehaviorSync.java` | Keeps marked-done todo items visible instead of removed - see [Keeping completed todo items visible](#keeping-completed-todo-items-visible) |
 | `QuickTmsAction.java` / `QuickTmsDialog.java` | Preview a session-only TMS imagery layer |
 | `LoadEsriImageryDatesAction.java` | Loads Esri World Imagery's real acquisition-date footprints for the current view |
-| `ProgressDialog.java` | Shared "please wait" dialog used by both HTTP-loading actions above |
+| `BwMapPaintStyles.java` | The plugin's one map paint style, "BetterWorkspace paint style" (Esri imagery dates, HOT TM projects), with its style settings; adds it and removes the separate styles of earlier versions |
+| `ProgressDialog.java` | Shared "please wait" dialog, with progress on the taskbar icon, used by the HTTP-loading actions above and Batch download |
 | `SecondaryMapViewAction.java` / `SecondaryMapViewFrame.java` | A second, view-only map window |
 | `AuthorSelectHook.java` | Adds "Select objects" to the built-in Authors panel's right-click menu |
 | `CreateFilterFromTagAction.java` | Adds "Create filter from Key/Value" to the built-in Tags/Memberships panel's right-click menu |

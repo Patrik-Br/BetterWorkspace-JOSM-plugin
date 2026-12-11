@@ -12,10 +12,17 @@ if not exist lib\twelvemonkeys\imageio-webp-*.jar (
     echo lib\twelvemonkeys\ jars not found - they are needed for the built-in WebP support.
     exit /b 1
 )
+if not exist data\betterworkspace\tm-aoi-index.csv (
+    echo data\betterworkspace\tm-aoi-index.csv not found - run update-tm-index.bat to build it.
+    exit /b 1
+)
 
 if exist build rmdir /s /q build
 mkdir build
 xcopy /s /e /i /y images build\images >nul
+REM The bundled HOT TM project index used by "Find HOT TM projects" (see update-tm-index.bat).
+mkdir build\data\betterworkspace
+copy /y data\betterworkspace\tm-aoi-index.csv build\data\betterworkspace\ >nul
 
 echo Compiling...
 dir /s /b src\*.java > sources.txt

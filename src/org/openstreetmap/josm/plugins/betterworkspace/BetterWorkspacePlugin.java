@@ -70,6 +70,7 @@ public class BetterWorkspacePlugin extends Plugin {
         JMenu bwMenu = new JMenu(I18n.tr("BetterWorkspace"));
         bwMenu.setIcon(new ImageProvider("betterworkspace/betterworkspace").get());
         safely("Load task grid menu item", () -> bwMenu.add(new LoadTmTaskGridAction()));
+        safely("Find HOT TM projects menu item", () -> bwMenu.add(new FindTmProjectsAction()));
         safely("Set TM API token menu item", () -> bwMenu.add(new SetTmApiTokenAction()));
         safely("Toggle active layer menu item", () -> bwMenu.add(new ToggleActiveLayerAction()));
         safely("Multi validation prep menu item", () -> bwMenu.add(new MultiValidationPrepAction()));
