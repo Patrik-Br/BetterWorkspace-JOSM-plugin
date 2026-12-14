@@ -1,99 +1,76 @@
 # BetterWorkspace – JOSM Plugin
 
-Workspace tweaks for JOSM. All menu-driven features live in the **BetterWorkspace** menu in JOSM's
-menu bar, right after More tools (**Alt+B**; earlier versions had it as a submenu of More tools)
-(each item is also a separate, shortcut-bindable, toolbar-registerable action — assign a key or add
-it to your toolbar via JOSM's own Preferences → Shortcuts / toolbar customization), in this order:
-- Load a HOT Tasking Manager project's task grid as a data layer — including **private and draft
-  projects you have access to** — via your personal TM API token.
-- Secondary view-only map window that tracks the main view, with its own independent set of active layers.
-- Batch download v2 — downloads OSM data into a new layer around every selected feature (or every
-  feature in the active layer if none are selected), one at a time in the background with no popups
-  stealing focus — see [Batch download v2](#batch-download-v2) below.
-- Load Esri Imagery Date Grid — loads Esri World Imagery's real per-tile acquisition dates for the current view as a data layer 
-  - The dates are drawn by the plugin's [map paint style](#betterworkspace-paint-style), whose colors you can change
-- Quick TMS — Quickly load TMS link as imagery layer without the need of storing it in your settings
-- Find HOT TM projects — built for HOT TM project managers. Select an area (e.g. AOI of your project) and load every published and
-  archived HOT Tasking Manager project whose area overlaps it as a new layer, with a CSV export
-  (with your TM API token, also private projects you can access and draft projects you manage) —
-  see [Find HOT TM projects](#find-hot-tm-projects) below.
-- Split area into equal parts — divide an irregular area (e.g. a priority area) into 2–100 parts of
-  equal size, as compact blocks or vertical/horizontal strips (cuts always run north–south or
-  east–west), in a new layer — see [Split area into equal parts](#split-area-into-equal-parts) below.
-- Save areas as separate GeoJSON files — one polygon file per area, named after it, e.g. to open the
-  parts of a split in QGIS — see [Save areas as separate GeoJSON files](#save-areas-as-separate-geojson-files) below.
-- Manage validation rules — additional validator checks that wouldn't be possible using only validator rules (landuse/place/highway QA), individually toggled on/off, split into fast "Regular" and heavier "Possibly slow" groups.
-- Set HOT TM API Token — stores your personal TM token, which Load task grid and Find HOT TM
-  projects use for private and draft projects.
-- Arrange the docked side panels, remembered across restarts.
-- Toggle the visibility of the currently active layer - handy as keyboard shortcut
-- Multi-validation prep — adding tasks into todolist (select all ways in the layer below the active one and add them to the todo plugin's list, for paging through task borders during validation) - also handy as keyboard shortcut
+Workspace tweaks for JOSM, made for HOT Tasking Manager mappers, validators and project managers.
+Everything lives in the **BetterWorkspace** menu in JOSM's menu bar, right after More tools
+(**Alt+B**). Earlier versions had it as a submenu of More tools.
 
-Separately, it also adds a **"Select objects"** entry to the right-click menu of JOSM's built-in
-**Authors** panel (which otherwise only offers "Copy"), and a **"Create filter from Key/Value"**
-entry to the right-click menu of the **Tags/Memberships** panel, next to JOSM's own "Search
-Key/Value" — same key/value expression, but added as a new row in the Filters panel instead of
-running a search. If you also have the standard **todo** plugin (or a compatible fork) installed,
-marking an item done there keeps it visible in the list instead of removing it — see [Keeping
-completed todo items visible](#keeping-completed-todo-items-visible) below. It also automatically
-applies a HOT Tasking Manager project's imagery offset when you lock a task and open it in JOSM —
-see [HOT Tasking Manager imagery offset](#hot-tasking-manager-imagery-offset) below. And it lets
-JOSM display **WebP imagery** — see [WebP imagery](#webp-imagery)
-below.
+> [!TIP]
+> Every menu item is a regular JOSM action: give it a keyboard shortcut in Preferences → Shortcuts,
+> or add it to your toolbar via Preferences → Toolbar.
 
-## Menu structure
+## Features
 
-In the menu bar: File, Edit, View, Mode, Tools, More tools, **BetterWorkspace**, Data, ...
+### Mapping and validation
 
-```
-BetterWorkspace
-├── Load HOT TM Task Grid...
-├── Secondary Map View
-├── Batch download v2
-├── Load Esri Imagery Date Grid
-├── Quick TMS...
-├── ───────────────
-├── Find HOT TM projects
-├── Split area into equal parts...
-├── Save areas as separate GeoJSON files...
-├── ───────────────
-├── Manage BetterWorkspace validation rules...
-├── Set HOT TM API Token...
-├── Arrange side panels...
-├── Toggle active layer visibility
-└── Multivalidation prep (add task borders to todo)
-```
+| Feature | What it does |
+|---|---|
+| <img src="images/betterworkspace/tm-load-taskgrid.svg" width="20" height="20" alt=""> **Load HOT TM Task Grid** | Load a TM project's tasks grid as a data layer. Also including private and projects in draft you have access to, if you set your HOT TM API Token · [details](#hot-tasking-manager-task-grid-loading-privatedraft-projects) |
+| <img src="images/betterworkspace/secondary-map-view.svg" width="20" height="20" alt=""> **Secondary Map View** | A second, view-only map window that follows the main view, with its own set of visible layers. Useful to compare imageries · [details](#secondary-map-view) |
+| <img src="images/betterworkspace/batch-download.svg" width="20" height="20" alt=""> **Batch download v2** | Downloads OSM data into a new layer around every selected feature (or every feature in the layer), one at a time, with a progress bar and option to cancel mid download · [details](#batch-download-v2) |
+| <img src="images/betterworkspace/esri-imagery-dates.svg" width="20" height="20" alt=""> **Load Esri Imagery Date Grid** | Esri World Imagery's real per-tile capture dates for the current view, drawn by the plugin's [map paint style](#betterworkspace-paint-style) in colors you can change · [details](#esri-imagery-date-grid) |
+| <img src="images/betterworkspace/quick-tms.svg" width="20" height="20" alt=""> **Quick TMS** | Quickly loads a TMS link as an imagery layer without saving it in your settings · [details](#quick-tms) |
 
+### Project planning
 
-## External services & responsible use
+| Feature | What it does |
+|---|---|
+| <img src="images/betterworkspace/tm-find-projects.svg" width="20" height="20" alt=""> **Find HOT TM projects** | Every published and archived TM project that overlaps your area as a new layer and a CSV, with private and draft projects too if you've set your HOT TM API Token. Published, archived and draft projects get their own colors set by the plugin's [map paint style](#betterworkspace-paint-style) that you can change  · [details](#find-hot-tm-projects) |
+| <img src="images/betterworkspace/split-area.svg" width="20" height="20" alt=""> **Split area into equal parts** | Divides an irregular area (e.g. a priority area) into X parts of equal size, as compact blocks or strips, in a new layer. Cuts always run north–south or east–west. Can be useful for creating MapSwipe projects, you can decide on amount of the splits based on the calculated area in the window. If toggle on "Make every part a separate multipolygon" it will be as polygon in QGIS/MapSwipe · [details](#split-area-into-equal-parts) |
+| <img src="images/betterworkspace/save-areas-geojson.svg" width="20" height="20" alt=""> **Save areas as separate GeoJSON files** | One polygon file per area, useful when splitting AOI to create MapSwipe projects · [details](#save-areas-as-separate-geojson-files) |
 
-This plugin talks to two external HTTP APIs - the HOT Tasking Manager API and Esri's World Imagery
-"Citations" service. Both are called **only in direct response to a menu click**: nothing in this
-plugin polls, auto-refreshes, retries endlessly, or runs on any kind of timer or schedule.
+### Settings and shortcut tools
 
-|  | HOT Tasking Manager: task grid | HOT Tasking Manager: find projects | Esri World Imagery (Citations) |
-|---|---|---|---|
-| Triggered by | **Load HOT TM Task Grid...** | **Find HOT TM projects** | **Load Esri Imagery Date Grid...** |
-| Requests per click | 1 | 1 for TM's project list (reused for 15 minutes, so searching again doesn't download it again), then 1 per candidate project (its outline) and 1 more per overlapping project (its details) - **one at a time, at most 2 a second**, and only one search at a time | 1 |
-| Query scope | One project's task grid | Only candidates: projects whose bounding box (from the [bundled index](#how-it-finds-projects)) overlaps the selected area, or - for projects not in the index - whose centre is within ~220 km of it | Current map view only |
-| Client-side size cap | n/a (a task grid is already small) | above 200 candidates the user is asked first, with a time estimate; above 1,500 the search is refused ("select a smaller area"). **Cancel** stops at once | refused outright above 50 km across the view |
-| Server-side cap | n/a | n/a | Esri caps every response at 100 features (`maxRecordCount`) regardless - detected via `exceededTransferLimit` and reported to the user rather than silently shown as an incomplete grid |
-| Fields requested | n/a (task grid GeoJSON as-is) | n/a (TM's project list, project outline and project summary as-is) | only the 6 fields actually used, via `outFields=...` - never `outFields=*` |
-| When the server struggles | the error is shown | a request is retried at most twice (after 2 s and 5 s); HTTP 429 waits the `Retry-After` TM asks for (up to 60 s, otherwise it stops); **the whole search stops after 3 projects in a row fail**, and says the results are incomplete | the error is shown |
-| Timeouts | 15s connect / 30s read | 15s connect / 60s read (the project list is ~2 MB) | 15s connect / 30s read |
-| Identifies itself | `User-Agent: BetterWorkspace-JOSMPlugin/<version>` | same | same |
+| Feature | What it does |
+|---|---|
+| <img src="docs/images/validation-rules.svg" width="20" height="20" alt=""> **Manage validation rules** | Additional validator check rules with separate UI to toggle each on or off, in fast "Regular" and heavier "Possibly slow" groups · [details](#validation-rules) |
+| <img src="images/betterworkspace/tm-set-token.svg" width="20" height="20" alt=""> **Set HOT TM API Token** | Stores your personal TM token (in plain JOSM preferences same as built in OSM user token) which is being used to show private and draft projects in Load HOT TM Task Grid and Find HOT TM projects features · [details](#hot-tasking-manager-task-grid-loading-privatedraft-projects) |
+| <img src="images/betterworkspace/arrange-panels.svg" width="20" height="20" alt=""> **Arrange side panels** | Changes the top-to-bottom order of the panels docked on the right, remembered across restarts |
+| **Toggle active layer visibility** | Shows or hides the active layer. Recommend to set as keyboard shortcut |
+| **Multivalidation prep** | Adds the task borders from the layer below to the todo list, for paging through tasks while validating. Recommend to set as keyboard shortcut · [details](#multi-validation-prep-and-the-todo-plugin-bridge) |
 
-The bounding-box index that **Find HOT TM projects** relies on ships inside the plugin, so users'
-plugins never rebuild it. It's refreshed by the maintainer before a release, with its own
-rate-limited tool - see [Updating the index](#updating-the-index-maintainers).
+### Also improves JOSM's other tools
 
-The 50 km cap on the Esri query is doing two jobs at once: it keeps each request small, and it avoids
-the alternative failure mode of a large view silently coming back truncated at Esri's 100-feature limit
-and being misread as "no recent imagery here" - see [Esri Imagery Date Grid](#esri-imagery-date-grid)
-below for the full reasoning.
+| Where | What changes |
+|---|---|
+| **Authors** panel | Right-click → **Select objects** (JOSM itself only offers "Copy") |
+| **Tags/Memberships** panel | Right-click → **Create filter from Key/Value**|
+| **todo** plugin | **Marking an item done** keeps it in the list, greyed out, instead of removing it · [details](#keeping-completed-todo-items-visible) |
+| Imagery from a **HOT TM project** | The project manager can set imagery offset and for custom imagery also name that are applied automatically · [details](#hot-tasking-manager-imagery-offset) |
+| **WebP imagery** | Now works in JOSM, otherwise doesn't work natively · [details](#webp-imagery) |
+| **Status bar** on the bottom | Next to measured distance adds an area field that shows the area of the selected closed ways or multipolygons · [details](#area-in-the-status-bar) |
 
-Your HOT TM API token (see below) is the only credential this plugin ever sends anywhere, and it's only
-ever sent to the HOT Tasking Manager API itself, over HTTPS.
+## Validation rules
+
+**Manage validation rules...** opens a dialog with one checkbox per rule. All rules are **off by
+default**. A change applies straight away; there's no separate Apply step. Hover a rule in the
+dialog to see its full description. Each rule reports its findings as warnings in JOSM's Validation
+results panel.
+
+**Regular rules** – fast checks:
+
+- **Hamlet/village building count mismatch** – a `place=hamlet` or `place=village` node whose
+  residential area has the wrong number of buildings for it: a hamlet should have fewer than 15, a village 15 or more.
+- **Residential landuse without place node** – a `landuse=residential` area with no `place=*` node inside.
+- **Residential landuse with multiple place nodes** – a `landuse=residential` area with more than one `place=*` node inside. Not always an error.
+- **Place node outside residential area** – a `place=*` node that isn't inside any
+  `landuse=residential` area. `place=isolated_dwelling` and `place=locality` are skipped, as they normally sit outside.
+
+**Possibly slow rules** – heavier geometry checks over many objects at once. They may take noticeably longer on large downloads or slower machines. Handy for third-pass validation, but not limited to it:
+
+- **Highway classification mismatch** – a highway whose two ends both connect end to end to highways of the same other class. E.g. in unclassified – path – unclassified, the path is flagged.
+- **Residential area without a highway** – a `landuse=residential` area that no highway passes through or touches. Possibly more useful for project creation then validation
+- **Overlapping landuse areas** – `landuse=*` areas that really overlap. Shared edges don't count,  e.g. an area that exactly fills another area's hole. Unlike JOSM built in check for this same issue this one should not have any false positives.
+- **Building overlapping residential landuse** – a building that crosses the edge of a `landuse=residential` area, instead of sitting fully inside or outside it. Unlike the regular check for this same issue, this one includes landuse mapped as multipolygons
 
 ## HOT Tasking Manager task grid loading (private/draft projects)
 
@@ -431,26 +408,59 @@ changes that so a marked-done item instead:
 You can turn this feature off by changing status of `betterworkspace.todo.keepdone` preference (on by default) in JOSM's own
 **Preferences → Advanced Preferences** 
 
-## Validation rules
+## Menu structure
 
-**Manage validation rules...** opens a dialog to individually enable/disable extra validator
-checks this plugin adds, grouped into:
+In the menu bar: File, Edit, View, Mode, Tools, More tools, **BetterWorkspace**, Data, ...
 
-- **Regular** (fast, always cheap to run): *Hamlet/village building count mismatch*, *Residential
-  landuse without place node*, *Residential landuse with multiple place nodes*, *Place node outside
-  residential area* (skips `place=isolated_dwelling` and `place=locality`).
-- **Possibly slow** (heavier geometry checks over many objects at once - may take noticeably longer
-  on large downloads or slower machines; handy for third-pass validation, but not limited to it):
-  *Highway classification mismatch*, *Residential area without a highway*, *Overlapping landuse
-  areas*, *Building overlapping residential landuse*.
+```
+BetterWorkspace
+├── Load HOT TM Task Grid...
+├── Secondary Map View
+├── Batch download v2
+├── Load Esri Imagery Date Grid
+├── Quick TMS...
+├── ───────────────
+├── Find HOT TM projects
+├── Split area into equal parts...
+├── Save areas as separate GeoJSON files...
+├── ───────────────
+├── Manage BetterWorkspace validation rules...
+├── Set HOT TM API Token...
+├── Arrange side panels...
+├── Toggle active layer visibility
+└── Multivalidation prep (add task borders to todo)
+```
 
-All of them are **off by default** - turn on whichever you want from the dialog, one checkbox each,
-applied immediately, no separate Apply step. Hover a rule for its full description. 
 
-*Residential landuse without place node* and *Place node outside residential area* replace the
-[3rdPassJOSMRules](https://github.com/MissingMaps/3rdPassJOSMRules) validator rules file. If you
-added that file in JOSM's validator preferences, remove it there and turn these two rules on
-instead, otherwise you'll get every warning twice.
+## External services & responsible use
+
+This plugin talks to two external HTTP APIs - the HOT Tasking Manager API and Esri's World Imagery
+"Citations" service. Both are called **only in direct response to a menu click**: nothing in this
+plugin polls, auto-refreshes, retries endlessly, or runs on any kind of timer or schedule.
+
+|  | HOT Tasking Manager: task grid | HOT Tasking Manager: find projects | Esri World Imagery (Citations) |
+|---|---|---|---|
+| Triggered by | **Load HOT TM Task Grid...** | **Find HOT TM projects** | **Load Esri Imagery Date Grid...** |
+| Requests per click | 1 | 1 for TM's project list (reused for 15 minutes, so searching again doesn't download it again), then 1 per candidate project (its outline) and 1 more per overlapping project (its details) - **one at a time, at most 2 a second**, and only one search at a time | 1 |
+| Query scope | One project's task grid | Only candidates: projects whose bounding box (from the [bundled index](#how-it-finds-projects)) overlaps the selected area, or - for projects not in the index - whose centre is within ~220 km of it | Current map view only |
+| Client-side size cap | n/a (a task grid is already small) | above 200 candidates the user is asked first, with a time estimate; above 1,500 the search is refused ("select a smaller area"). **Cancel** stops at once | refused outright above 50 km across the view |
+| Server-side cap | n/a | n/a | Esri caps every response at 100 features (`maxRecordCount`) regardless - detected via `exceededTransferLimit` and reported to the user rather than silently shown as an incomplete grid |
+| Fields requested | n/a (task grid GeoJSON as-is) | n/a (TM's project list, project outline and project summary as-is) | only the 6 fields actually used, via `outFields=...` - never `outFields=*` |
+| When the server struggles | the error is shown | a request is retried at most twice (after 2 s and 5 s); HTTP 429 waits the `Retry-After` TM asks for (up to 60 s, otherwise it stops); **the whole search stops after 3 projects in a row fail**, and says the results are incomplete | the error is shown |
+| Timeouts | 15s connect / 30s read | 15s connect / 60s read (the project list is ~2 MB) | 15s connect / 30s read |
+| Identifies itself | `User-Agent: BetterWorkspace-JOSMPlugin/<version>` | same | same |
+
+The bounding-box index that **Find HOT TM projects** relies on ships inside the plugin, so users'
+plugins never rebuild it. It's refreshed by the maintainer before a release, with its own
+rate-limited tool - see [Updating the index](#updating-the-index-maintainers).
+
+The 50 km cap on the Esri query is doing two jobs at once: it keeps each request small, and it avoids
+the alternative failure mode of a large view silently coming back truncated at Esri's 100-feature limit
+and being misread as "no recent imagery here" - see [Esri Imagery Date Grid](#esri-imagery-date-grid)
+below for the full reasoning.
+
+Your HOT TM API token (see below) is the only credential this plugin ever sends anywhere, and it's only
+ever sent to the HOT Tasking Manager API itself, over HTTPS.
 
 ## Credits
 
