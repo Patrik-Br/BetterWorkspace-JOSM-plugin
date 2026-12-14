@@ -23,7 +23,7 @@ import org.openstreetmap.josm.tools.Logging;
 /**
  * Small "please wait" dialog shared by the plugin's network-loading actions
  * ({@link LoadTmTaskGridAction}, {@link FindTmProjectsAction}, {@link LoadEsriImageryDatesAction},
- * {@link BatchDownloadAction}).
+ * {@link BatchDownloadAction}) and by {@link SplitAreaAction} and {@link SaveAreasGeoJsonAction}.
  * Its bar shows the "busy" animation unless the caller reports real progress via {@link #setProgress}.
  * Callers are responsible for calling {@code setVisible(true)}/{@code dispose()} themselves
  * around their background work.

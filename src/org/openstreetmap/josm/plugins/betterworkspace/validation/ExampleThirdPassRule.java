@@ -16,7 +16,7 @@ import org.openstreetmap.josm.tools.I18n;
  *      and slow=true, defaultEnabled=false.
  *   2. Register the class in BetterWorkspacePlugin with: OsmValidator.addTest(YourRule.class);
  *
- * The user enables it individually from More Tools -> BetterWorkspace -> Manage validation
+ * The user enables it individually from BetterWorkspace -> Manage validation
  * rules..., under the "Third-pass (slow)" group.
  *
  * IMPORTANT: every visit()/endTest() override MUST start with:  if (shouldSkip()) return;

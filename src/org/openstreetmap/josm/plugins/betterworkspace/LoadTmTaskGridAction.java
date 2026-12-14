@@ -120,7 +120,7 @@ final class LoadTmTaskGridAction extends JosmAction {
         if (code == 403) {
             throw new IOException(auth == null
                     ? "Access denied (HTTP 403). This is likely a private or draft project – "
-                      + "set your HOT TM API token via More tools → BetterWorkspace → Set HOT TM API Token..."
+                      + "set your HOT TM API token via BetterWorkspace → Set HOT TM API Token..."
                     : "Access denied (HTTP 403). Your HOT TM API token may be missing, wrong, expired, "
                       + "or you may not have access to this project.");
         }

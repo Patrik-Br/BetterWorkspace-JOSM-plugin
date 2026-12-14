@@ -1,25 +1,33 @@
 # BetterWorkspace – JOSM Plugin
 
-Workspace tweaks for JOSM. All menu-driven features live under **More tools → BetterWorkspace**
+Workspace tweaks for JOSM. All menu-driven features live in the **BetterWorkspace** menu in JOSM's
+menu bar, right after More tools (**Alt+B**; earlier versions had it as a submenu of More tools)
 (each item is also a separate, shortcut-bindable, toolbar-registerable action — assign a key or add
 it to your toolbar via JOSM's own Preferences → Shortcuts / toolbar customization), in this order:
 - Load a HOT Tasking Manager project's task grid as a data layer — including **private and draft
   projects you have access to** — via your personal TM API token.
-- Find HOT TM projects — built for HOT TM project managers. Select an area (e.g. AOI of your project) and load every published and
-  archived HOT Tasking Manager project whose area overlaps it as a new layer, with a CSV export
-  (with your TM API token, also private projects you can access and draft projects you manage) —
-  see [Find HOT TM projects](#find-hot-tm-projects) below.
-- Toggle the visibility of the currently active layer - handy as keyboard shortcut
-- Multi-validation prep — adding tasks into todolist (select all ways in the layer below the active one and add them to the todo plugin's list, for paging through task borders during validation) - also handy as keyboard shortcut
-- Manage validation rules — additional validator checks that wouldn't be possible using only validator rules (landuse/place/highway QA), individually toggled on/off, split into fast "Regular" and heavier "Possibly slow" groups.
-- Quick TMS — Quickly load TMS link as imagery layer without the need of storing it in your settings
-- Load Esri Imagery Date Grid — loads Esri World Imagery's real per-tile acquisition dates for the current view as a data layer 
-  - The dates are drawn by the plugin's [map paint style](#betterworkspace-paint-style), whose colors you can change
 - Secondary view-only map window that tracks the main view, with its own independent set of active layers.
 - Batch download v2 — downloads OSM data into a new layer around every selected feature (or every
   feature in the active layer if none are selected), one at a time in the background with no popups
   stealing focus — see [Batch download v2](#batch-download-v2) below.
+- Load Esri Imagery Date Grid — loads Esri World Imagery's real per-tile acquisition dates for the current view as a data layer 
+  - The dates are drawn by the plugin's [map paint style](#betterworkspace-paint-style), whose colors you can change
+- Quick TMS — Quickly load TMS link as imagery layer without the need of storing it in your settings
+- Find HOT TM projects — built for HOT TM project managers. Select an area (e.g. AOI of your project) and load every published and
+  archived HOT Tasking Manager project whose area overlaps it as a new layer, with a CSV export
+  (with your TM API token, also private projects you can access and draft projects you manage) —
+  see [Find HOT TM projects](#find-hot-tm-projects) below.
+- Split area into equal parts — divide an irregular area (e.g. a priority area) into 2–100 parts of
+  equal size, as compact blocks or vertical/horizontal strips (cuts always run north–south or
+  east–west), in a new layer — see [Split area into equal parts](#split-area-into-equal-parts) below.
+- Save areas as separate GeoJSON files — one polygon file per area, named after it, e.g. to open the
+  parts of a split in QGIS — see [Save areas as separate GeoJSON files](#save-areas-as-separate-geojson-files) below.
+- Manage validation rules — additional validator checks that wouldn't be possible using only validator rules (landuse/place/highway QA), individually toggled on/off, split into fast "Regular" and heavier "Possibly slow" groups.
+- Set HOT TM API Token — stores your personal TM token, which Load task grid and Find HOT TM
+  projects use for private and draft projects.
 - Arrange the docked side panels, remembered across restarts.
+- Toggle the visibility of the currently active layer - handy as keyboard shortcut
+- Multi-validation prep — adding tasks into todolist (select all ways in the layer below the active one and add them to the todo plugin's list, for paging through task borders during validation) - also handy as keyboard shortcut
 
 Separately, it also adds a **"Select objects"** entry to the right-click menu of JOSM's built-in
 **Authors** panel (which otherwise only offers "Copy"), and a **"Create filter from Key/Value"**
@@ -35,21 +43,25 @@ below.
 
 ## Menu structure
 
+In the menu bar: File, Edit, View, Mode, Tools, More tools, **BetterWorkspace**, Data, ...
+
 ```
 BetterWorkspace
 ├── Load HOT TM Task Grid...
-├── Find HOT TM projects
-├── Set HOT TM API Token...
-├── Toggle active layer visibility
-├── Multi-validation prep (add task borders to todo)
-├── Manage validation rules...
-├── ───────────────
-├── Quick TMS...
-├── Load Esri Imagery Date Grid...
 ├── Secondary Map View
-├── ───────────────
 ├── Batch download v2
-└── Arrange side panels...
+├── Load Esri Imagery Date Grid
+├── Quick TMS...
+├── ───────────────
+├── Find HOT TM projects
+├── Split area into equal parts...
+├── Save areas as separate GeoJSON files...
+├── ───────────────
+├── Manage BetterWorkspace validation rules...
+├── Set HOT TM API Token...
+├── Arrange side panels...
+├── Toggle active layer visibility
+└── Multivalidation prep (add task borders to todo)
 ```
 
 
@@ -173,6 +185,63 @@ only costs as many requests as there are new projects. It's built to be gentle o
 
 The first full build (16,493 projects, December 2026) took about 1 hour 40 minutes, with no errors
 or slow-down requests from TM. A refresh with nothing new takes a few seconds.
+
+## Split area into equal parts
+
+Want to divide a large or irregular area - a priority area, a district - into roughly equal pieces,
+e.g. one per mapping team or one per TM project? Select it - one closed way or one multipolygon - and
+click **Split area into equal parts...**:
+
+- Choose the **number of parts** (2–100) and their **shape**:
+  - **Compact blocks**: the area is halved again and again (in proportion, for odd numbers), each
+    time across whichever cut is shorter, so the parts come out roughly square. They're numbered
+    north before south and west before east.
+  - **Strips**: vertical (side by side, numbered west to east) or horizontal (stacked, numbered
+    north to south).
+- The parts are equal in **true area**, measured on the WGS84 ellipsoid as GIS tools do, to within
+  0.01%. Every cut runs exactly north-south or east-west, whatever the area's shape or rotation -
+  a long diagonal area isn't cut across its own length.
+- **Name the parts**: prefilled with the area's name. Each part is named "<name> part 03 of 10"
+  (zero-padded, so they sort in order), or "Part 03 of 10" if the name is left empty.
+- The parts go into a new layer, "<name> – 10 parts". Each part is one object tagged `name`,
+  `part`, `parts` and `area_km2`, and neighbouring parts share their border nodes:
+  - By default each part is a **closed way**. A part with a hole, or in more than one piece,
+    can't be a single closed way, so it's a multipolygon anyway.
+  - Tick **Make every part a separate multipolygon** to make each part its own multipolygon (tags on
+    the relation, untagged member ways) - then even JOSM's own File → Save As GeoJSON saves them as polygons.
+    [Save areas as separate GeoJSON files](#save-areas-as-separate-geojson-files) saves polygons
+    either way.
+- A straight cut across a wiggly border can leave a part in more than one piece. It's still one
+  object (a multipolygon) with the right area, and you're told which parts it happened to.
+- It's an ordinary data layer: nothing is uploaded unless you upload it. Your choices (except the
+  name) are remembered.
+
+## Save areas as separate GeoJSON files
+
+**Save areas as separate GeoJSON files...** writes each selected area - closed way or multipolygon -
+to its own `.geojson` file, in a folder you choose. With nothing selected, it offers to save every
+area in the active layer. Made for the parts of [Split area into equal parts](#split-area-into-equal-parts),
+but it works for any areas.
+
+- **File names** come from each area's `name` tag (or a `Name` / `NAME` key, as in boundaries
+  imported from GIS files): "Wadi Fira part 03 of 10" → `Wadi_Fira_part_03_of_10.geojson`.
+  - Spaces and the characters Windows doesn't allow in file names (`\ / : * ? " < > |`) become `_`;
+    other letters, accents and non-Latin scripts included, are kept as they are. Names are cut to
+    100 characters, and Windows' reserved names (`CON`, `NUL`, `COM1`, ...) get a leading `_`.
+  - Areas without a name become `area_1.geojson`, `area_2.geojson`, ...
+  - Repeated names (upper/lower case ignored, as Windows does) get `_2`, `_3`, ...
+  - Numbers and suffixes follow the areas sorted by name, then by OSM id - so it doesn't matter in
+    which order you selected them.
+- Each file is a FeatureCollection with one feature: a **Polygon**, or a **MultiPolygon** for an
+  area in several pieces, holes included - so QGIS shows polygons. (JOSM's own GeoJSON export
+  saves a closed way as a line unless the map style draws it as an area.) Rings follow RFC 7946
+  (outer rings counter-clockwise, holes clockwise), with 7 decimals.
+- Properties are the area's tags (without a multipolygon's `type`). Numbers such as `part` and
+  `area_km2` are written as numbers, so they sort as numbers.
+- If some of the files already exist in the folder, you're asked once before they're replaced.
+- The files are written in the background. When that takes more than a moment, a progress bar
+  shows "Saving GeoJSON file 37 of 1,200..." (also on the taskbar icon); **Cancel** stops after
+  the current file, and you're told how many were saved.
 
 ## HOT Tasking Manager imagery offset
 
@@ -321,7 +390,7 @@ The three "Show ..." label settings of HOT TM projects work independently: a lab
 parts are on, e.g. `#12256`, `#12256 Project name` or `#12256 Project name (BUILDINGS; ROADS)`.
 JOSM adds its own **Toggle all settings** item to the top of each submenu.
 
-Before 1.3.8 the plugin added a separate "BetterWorkspace: Esri Imagery Dates" style. It's removed
+Up to 1.3.7 the plugin added a separate "BetterWorkspace: Esri Imagery Dates" style. It's removed
 automatically the first time "BetterWorkspace paint style" is added. Colors you had changed in the
 old style go back to the defaults once.
 
@@ -396,10 +465,13 @@ Kuhr, bundled under the BSD 3-Clause License. Its license text ships inside the 
 
 | File | Purpose |
 |---|---|
-| `BetterWorkspacePlugin.java` | Entry point, builds the "More tools → BetterWorkspace" menu |
+| `BetterWorkspacePlugin.java` | Entry point, builds the "BetterWorkspace" menu in the menu bar (after More tools) |
 | `ArrangePanelsDialog.java` / `PanelReorderer.java` | Reorder the docked side panels; order remembered across restarts |
 | `LoadTmTaskGridAction.java` | Loads a HOT TM project's task grid, including private/draft projects |
 | `FindTmProjectsAction.java` / `TmProjectSearch.java` | Find HOT TM projects: selection, progress, layer, results dialog and CSV / the search itself (bundled index, TM requests, overlap geometry), with no UI so it can be tested on its own |
+| `AreaSelection.java` | Reads the closed ways and multipolygons out of a selection - shared by Find HOT TM projects, Split area and Save areas |
+| `SplitAreaAction.java` / `AreaSplitter.java` | Split area into equal parts: selection, options dialog, layer / the cutting itself (equal-area cuts along meridians and parallels, ring clipping, closed ways / multipolygons sharing border nodes), with no UI so it can be tested on its own |
+| `SaveAreasGeoJsonAction.java` / `GeoJsonAreaExport.java` | Save areas as separate GeoJSON files: selection, folder, replace prompt, background saving with progress / each file's contents (Polygon or MultiPolygon, RFC 7946 rings) and safe, unique file names |
 | `tools/UpdateTmAoiIndex.java` | Builds and refreshes the bundled `data/betterworkspace/tm-aoi-index.csv` (run via `update-tm-index.bat`/`.sh`); not part of the plugin jar |
 | `TmImageryOffsetSync.java` | Auto-applies a HOT TM project's imagery offset when its task is opened in JOSM |
 | `WebPSupport.java` | Registers the bundled TwelveMonkeys WebP decoder (`lib/twelvemonkeys/`, merged into the jar by `build.bat`/`build.sh`) with Java, so JOSM can read `.webp` tiles |
@@ -410,7 +482,7 @@ Kuhr, bundled under the BSD 3-Clause License. Its license text ships inside the 
 | `QuickTmsAction.java` / `QuickTmsDialog.java` | Preview a session-only TMS imagery layer |
 | `LoadEsriImageryDatesAction.java` | Loads Esri World Imagery's real acquisition-date footprints for the current view |
 | `BwMapPaintStyles.java` | The plugin's one map paint style, "BetterWorkspace paint style" (Esri imagery dates, HOT TM projects), with its style settings; adds it and removes the separate styles of earlier versions |
-| `ProgressDialog.java` | Shared "please wait" dialog, with progress on the taskbar icon, used by the HTTP-loading actions above and Batch download |
+| `ProgressDialog.java` | Shared "please wait" dialog, with progress on the taskbar icon, used by the HTTP-loading actions above, Batch download, Split area and Save areas |
 | `SecondaryMapViewAction.java` / `SecondaryMapViewFrame.java` | A second, view-only map window |
 | `AuthorSelectHook.java` | Adds "Select objects" to the built-in Authors panel's right-click menu |
 | `CreateFilterFromTagAction.java` | Adds "Create filter from Key/Value" to the built-in Tags/Memberships panel's right-click menu |

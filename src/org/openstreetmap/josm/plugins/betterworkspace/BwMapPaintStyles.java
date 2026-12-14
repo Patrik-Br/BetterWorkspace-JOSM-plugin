@@ -37,8 +37,8 @@ final class BwMapPaintStyles {
 
     /**
      * Styles this one replaces, to be removed: their names, files and version preferences. Up to
-     * 1.3.7 the plugin had a separate "Esri Imagery Dates" style; the others are names used while
-     * 1.3.8 was being tested.
+     * 1.3.7 the plugin had a separate "Esri Imagery Dates" style; the others are names used in test
+     * builds after 1.3.7.
      */
     private static final List<String> OLD_NAMES = List.of("BetterWorkspace: Esri Imagery Dates",
             "BetterWorkspace: HOT TM projects", "BetterWorkspace layers");

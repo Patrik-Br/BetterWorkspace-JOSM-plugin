@@ -5,7 +5,7 @@ import org.openstreetmap.josm.gui.progress.ProgressMonitor;
 
 /**
  * Base class for BetterWorkspace validation rules. Each rule has its own on/off preference,
- * toggled individually from More Tools -&gt; BetterWorkspace -&gt; Manage validation rules...,
+ * toggled individually from BetterWorkspace -&gt; Manage validation rules...,
  * grouped there as "regular" (always fast) or "third-pass" (slower geometry checks, off by
  * default) per the {@code slow} flag on its {@link BwValidationConfig.BwRuleInfo} entry.
  *

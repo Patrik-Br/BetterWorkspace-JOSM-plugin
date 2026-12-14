@@ -651,36 +651,39 @@ final class TmProjectSearch {
         for (PathIterator it = shape.getPathIterator(null); !it.isDone(); it.next()) {
             int type = it.currentSegment(seg);
             if (type == PathIterator.SEG_MOVETO) {
-                twiceArea += ringTwiceArea(ring, frame);
+                twiceArea += ringTwiceArea(ring, frame.lon0);
                 ring.clear();
                 ring.add(new double[] {frame.lon(seg[0]), frame.lat(seg[1])});
             } else if (type == PathIterator.SEG_LINETO) {
                 ring.add(new double[] {frame.lon(seg[0]), frame.lat(seg[1])});
             } else if (type == PathIterator.SEG_CLOSE) {
-                twiceArea += ringTwiceArea(ring, frame);
+                twiceArea += ringTwiceArea(ring, frame.lon0);
                 ring.clear();
             }
         }
-        twiceArea += ringTwiceArea(ring, frame);
+        twiceArea += ringTwiceArea(ring, frame.lon0);
         // java.awt.geom.Area traces holes the opposite way round to outer rings, so their signed
         // areas cancel out of the total as they should.
         return Math.abs(twiceArea) / 2 / 1e6;
     }
 
-    /** Twice the signed area (m²) of one ring of {lon, lat} points, in a sinusoidal projection around the frame's centre. */
-    private static double ringTwiceArea(List<double[]> ring, SearchArea frame) {
+    /**
+     * Twice the signed area (m²) of one ring of {lon, lat} points - positive if it runs counter-clockwise -
+     * in a sinusoidal projection with central meridian {@code lon0}. Also used by {@link AreaSplitter}.
+     */
+    static double ringTwiceArea(List<double[]> ring, double lon0) {
         if (ring.size() < 3) {
             return 0;
         }
         double sum = 0;
-        double[] prev = sinusoidal(ring.get(ring.size() - 1), frame);
+        double[] prev = sinusoidal(ring.get(ring.size() - 1), lon0);
         double[] prevLonLat = ring.get(ring.size() - 1);
         for (double[] lonLat : ring) {
             int steps = (int) Math.ceil(Math.max(Math.abs(lonLat[0] - prevLonLat[0]), Math.abs(lonLat[1] - prevLonLat[1])) / MAX_EDGE_DEG);
             for (int s = 1; s <= Math.max(steps, 1); s++) {
                 double t = (double) s / Math.max(steps, 1);
                 double[] p = sinusoidal(new double[] {prevLonLat[0] + t * (lonLat[0] - prevLonLat[0]),
-                        prevLonLat[1] + t * (lonLat[1] - prevLonLat[1])}, frame);
+                        prevLonLat[1] + t * (lonLat[1] - prevLonLat[1])}, lon0);
                 sum += prev[0] * p[1] - p[0] * prev[1];
                 prev = p;
             }
@@ -694,9 +697,9 @@ final class TmProjectSearch {
      * are moved to where they'd be on a sphere of the same surface area, so areas come out as GIS
      * tools measure them on the ellipsoid (a plain sphere is up to ~0.5% off).
      */
-    private static double[] sinusoidal(double[] lonLat, SearchArea frame) {
+    private static double[] sinusoidal(double[] lonLat, double lon0) {
         double beta = Math.asin(Math.max(-1, Math.min(1, q(Math.toRadians(lonLat[1])) / Q_POLE)));
-        return new double[] {AUTHALIC_RADIUS * Math.toRadians(lonLat[0] - frame.lon0) * Math.cos(beta), AUTHALIC_RADIUS * beta};
+        return new double[] {AUTHALIC_RADIUS * Math.toRadians(lonLat[0] - lon0) * Math.cos(beta), AUTHALIC_RADIUS * beta};
     }
 
     /** The "q" function of the authalic latitude (Snyder, Map Projections - A Working Manual, eq. 3-12). */

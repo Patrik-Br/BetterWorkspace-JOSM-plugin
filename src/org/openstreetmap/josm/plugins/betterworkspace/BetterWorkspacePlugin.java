@@ -12,6 +12,7 @@ import javax.swing.Timer;
 import org.openstreetmap.josm.actions.JosmAction;
 import org.openstreetmap.josm.data.validation.OsmValidator;
 import org.openstreetmap.josm.gui.MainApplication;
+import org.openstreetmap.josm.gui.MainMenu;
 import org.openstreetmap.josm.gui.MapFrame;
 import org.openstreetmap.josm.gui.dialogs.DialogsPanel;
 import org.openstreetmap.josm.plugins.Plugin;
@@ -28,12 +29,11 @@ import org.openstreetmap.josm.plugins.panelorder.ArrangePanelsDialog;
 import org.openstreetmap.josm.plugins.panelorder.PanelReorderer;
 import org.openstreetmap.josm.spi.preferences.Config;
 import org.openstreetmap.josm.tools.I18n;
-import org.openstreetmap.josm.tools.ImageProvider;
 import org.openstreetmap.josm.tools.Logging;
 import org.openstreetmap.josm.tools.Shortcut;
 
 /**
- * Entry point. Builds the "More tools -&gt; BetterWorkspace" menu.
+ * Entry point. Builds the "BetterWorkspace" menu in JOSM's menu bar, right after "More tools".
  */
 public class BetterWorkspacePlugin extends Plugin {
 
@@ -67,20 +67,21 @@ public class BetterWorkspacePlugin extends Plugin {
         // hooks below, which need a MapFrame) - no need to wait/retry.
         safely("tm imagery offset sync", TmImageryOffsetSync::install);
 
+        // No icon on the title: JOSM's own menu-bar entries have none (the items inside keep theirs).
+        // Grouped by how often they're used, most used first.
         JMenu bwMenu = new JMenu(I18n.tr("BetterWorkspace"));
-        bwMenu.setIcon(new ImageProvider("betterworkspace/betterworkspace").get());
         safely("Load task grid menu item", () -> bwMenu.add(new LoadTmTaskGridAction()));
-        safely("Find HOT TM projects menu item", () -> bwMenu.add(new FindTmProjectsAction()));
-        safely("Set TM API token menu item", () -> bwMenu.add(new SetTmApiTokenAction()));
-        safely("Toggle active layer menu item", () -> bwMenu.add(new ToggleActiveLayerAction()));
-        safely("Multi validation prep menu item", () -> bwMenu.add(new MultiValidationPrepAction()));
-        safely("Manage validation rules menu item", () -> bwMenu.add(new ManageValidationRulesAction()));
-        bwMenu.addSeparator();
-        safely("Quick TMS menu item", () -> bwMenu.add(new QuickTmsAction()));
-        safely("Load Esri imagery dates menu item", () -> bwMenu.add(new LoadEsriImageryDatesAction()));
         safely("Secondary map view menu item", () -> bwMenu.add(new SecondaryMapViewAction()));
-        bwMenu.addSeparator();
         safely("Batch download menu item", () -> bwMenu.add(new BatchDownloadAction()));
+        safely("Load Esri imagery dates menu item", () -> bwMenu.add(new LoadEsriImageryDatesAction()));
+        safely("Quick TMS menu item", () -> bwMenu.add(new QuickTmsAction()));
+        bwMenu.addSeparator();
+        safely("Find HOT TM projects menu item", () -> bwMenu.add(new FindTmProjectsAction()));
+        safely("Split area menu item", () -> bwMenu.add(new SplitAreaAction()));
+        safely("Save areas as GeoJSON menu item", () -> bwMenu.add(new SaveAreasGeoJsonAction()));
+        bwMenu.addSeparator();
+        safely("Manage validation rules menu item", () -> bwMenu.add(new ManageValidationRulesAction()));
+        safely("Set TM API token menu item", () -> bwMenu.add(new SetTmApiTokenAction()));
 
         JMenuItem arrangePanelsMenuItem = null;
         try {
@@ -91,18 +92,25 @@ public class BetterWorkspacePlugin extends Plugin {
         }
         arrangePanelsItem = arrangePanelsMenuItem;
 
-        // Deferred: JOSM core creates "More tools" empty and hidden (MainMenu.initialize()
-        // calls moreToolsMenu.setVisible(false)) - it only becomes visible in practice
-        // because plugins like utilsplugin2/buildings_tools populate it. Attaching here via
-        // invokeLater (instead of directly, now, in the constructor) means our submenu is
-        // added only after every plugin's own (synchronous) constructor-time menu setup has
-        // already run, so BetterWorkspace reliably lands at the bottom of the list, and we
-        // explicitly show the menu ourselves so it still works with neither of those plugins
-        // installed.
-        SwingUtilities.invokeLater(() -> safely("attaching BetterWorkspace menu to More tools", () -> {
-            JMenu moreTools = MainApplication.getMenu().moreToolsMenu;
-            moreTools.add(bwMenu);
-            moreTools.setVisible(true);
+        safely("Toggle active layer menu item", () -> bwMenu.add(new ToggleActiveLayerAction()));
+        safely("Multi validation prep menu item", () -> bwMenu.add(new MultiValidationPrepAction()));
+
+        // Its own entry in the menu bar, right after "More tools" (earlier versions had it as a
+        // submenu of More tools). Deferred via invokeLater so it's added after every plugin's own
+        // constructor-time menu setup has run. addMenu registers the mnemonic as the JOSM shortcut
+        // "Menu: BetterWorkspace" (Alt+B - no JOSM core menu uses B), changeable in Preferences.
+        SwingUtilities.invokeLater(() -> safely("adding the BetterWorkspace menu to the menu bar", () -> {
+            MainMenu menuBar = MainApplication.getMenu();
+            int moreTools = menuBar.getComponentIndex(menuBar.moreToolsMenu);
+            int position = moreTools >= 0 ? moreTools + 1 : menuBar.getDefaultMenuPos();
+            menuBar.addMenu(bwMenu, "BetterWorkspace", KeyEvent.VK_B,
+                    Math.min(position, menuBar.getComponentCount()), null);
+            // JOSM core creates More tools hidden and shows it when a plugin adds an item through
+            // MainMenu.add. BetterWorkspace used to show it unconditionally - keep it visible if
+            // another plugin put items there directly, so they don't disappear with this change.
+            if (menuBar.moreToolsMenu.getMenuComponentCount() > 0) {
+                menuBar.moreToolsMenu.setVisible(true);
+            }
         }));
     }
 

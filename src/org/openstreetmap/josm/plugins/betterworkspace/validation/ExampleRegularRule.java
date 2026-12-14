@@ -17,7 +17,7 @@ import org.openstreetmap.josm.tools.I18n;
  *   2. Register the class in BetterWorkspacePlugin with: OsmValidator.addTest(YourRule.class);
  *
  * IMPORTANT: every visit() override MUST start with:  if (shouldSkip()) return;
- * That's what lets the user turn this rule off from More Tools -> BetterWorkspace -> Manage
+ * That's what lets the user turn this rule off from BetterWorkspace -> Manage
  * validation rules... even though it's registered.
  *
  * Error codes: use a unique integer per rule in the 80000-80099 range for regular rules

@@ -9,10 +9,8 @@ import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.Collection;
-import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
-import java.util.Set;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.stream.Collectors;
@@ -27,12 +25,8 @@ import javax.swing.filechooser.FileNameExtensionFilter;
 import org.openstreetmap.josm.actions.JosmAction;
 import org.openstreetmap.josm.data.osm.DataSet;
 import org.openstreetmap.josm.data.osm.DownloadPolicy;
-import org.openstreetmap.josm.data.osm.Node;
 import org.openstreetmap.josm.data.osm.OsmPrimitive;
-import org.openstreetmap.josm.data.osm.Relation;
 import org.openstreetmap.josm.data.osm.UploadPolicy;
-import org.openstreetmap.josm.data.osm.Way;
-import org.openstreetmap.josm.data.osm.visitor.paint.relations.Multipolygon;
 import org.openstreetmap.josm.gui.MainApplication;
 import org.openstreetmap.josm.gui.Notification;
 import org.openstreetmap.josm.gui.layer.OsmDataLayer;
@@ -104,43 +98,14 @@ final class FindTmProjectsAction extends JosmAction {
     // =====================================================================
 
     /**
-     * Closed ways and multipolygons in the selection, combined into one search area. Ways that are
-     * members of a selected multipolygon are skipped (the multipolygon already covers them, and an
-     * inner way would otherwise fill its own hole back in). Null if nothing usable is selected.
+     * Closed ways and multipolygons in the selection (see {@link AreaSelection#areasIn}), combined into
+     * one search area. Null if nothing usable is selected.
      */
     private static Selection readSelection(Collection<OsmPrimitive> selected) {
-        Set<Relation> multipolygons = new HashSet<>();
-        for (OsmPrimitive p : selected) {
-            if (p instanceof Relation r && r.isMultipolygon()) {
-                multipolygons.add(r);
-            }
-        }
         List<List<List<double[]>>> polygons = new ArrayList<>();
         List<OsmPrimitive> used = new ArrayList<>();
-        for (OsmPrimitive p : selected) {
-            List<List<double[]>> rings = new ArrayList<>();
-            if (p instanceof Way w) {
-                if (!w.isClosed() || w.getNodesCount() < 4 || isMemberOfAny(w, multipolygons)) {
-                    continue;
-                }
-                rings.add(ring(w.getNodes()));
-            } else if (p instanceof Relation r && multipolygons.contains(r)) {
-                if (r.hasIncompleteMembers()) {
-                    String name = nameOf(r);
-                    throw new IllegalStateException(name != null
-                            ? I18n.tr("The selected multipolygon \"{0}\" isn''t fully downloaded. Download its members "
-                                    + "first (right-click it in the Relations panel, Download members), then try again.", name)
-                            : I18n.tr("A selected multipolygon isn''t fully downloaded. Download its members first "
-                                    + "(right-click it in the Relations panel, Download members), then try again."));
-                }
-                Multipolygon mp = new Multipolygon(r);
-                for (Multipolygon.PolyData polygon : mp.getOuterPolygons()) {
-                    if (polygon.isClosed()) rings.add(ring(polygon.getNodes()));
-                }
-                for (Multipolygon.PolyData polygon : mp.getInnerPolygons()) {
-                    if (polygon.isClosed()) rings.add(ring(polygon.getNodes()));
-                }
-            }
+        for (OsmPrimitive p : AreaSelection.areasIn(selected)) {
+            List<List<double[]>> rings = AreaSelection.polygonOf(p);
             if (!rings.isEmpty()) {
                 polygons.add(rings);
                 used.add(p);
@@ -150,40 +115,7 @@ final class FindTmProjectsAction extends JosmAction {
         if (area == null) {
             return null;
         }
-        return new Selection(area, used.size() == 1 ? nameOf(used.get(0)) : null);
-    }
-
-    /** The name tag, or else a "Name"/"NAME" key - common in boundaries imported from GIS files. */
-    private static String nameOf(OsmPrimitive p) {
-        String name = p.getName();
-        if (name == null) {
-            for (String key : p.keySet()) {
-                if (key.equalsIgnoreCase("name")) {
-                    name = p.get(key);
-                    break;
-                }
-            }
-        }
-        return name == null || name.isBlank() ? null : name.trim();
-    }
-
-    private static boolean isMemberOfAny(Way w, Set<Relation> relations) {
-        for (OsmPrimitive referrer : w.getReferrers()) {
-            if (referrer instanceof Relation r && relations.contains(r)) {
-                return true;
-            }
-        }
-        return false;
-    }
-
-    private static List<double[]> ring(List<Node> nodes) {
-        List<double[]> ring = new ArrayList<>();
-        for (Node n : nodes) {
-            if (n.isLatLonKnown()) {
-                ring.add(new double[] {n.lon(), n.lat()});
-            }
-        }
-        return ring;
+        return new Selection(area, used.size() == 1 ? AreaSelection.nameOf(used.get(0)) : null);
     }
 
     // =====================================================================
@@ -338,7 +270,7 @@ final class FindTmProjectsAction extends JosmAction {
         StringBuilder notes = new StringBuilder();
         if (result.tokenRejected) {
             notes.append("\n\n").append(I18n.tr("TM didn''t accept your HOT TM API token (it may have expired), "
-                    + "so private and draft projects weren''t searched. You can replace it via More tools → BetterWorkspace "
+                    + "so private and draft projects weren''t searched. You can replace it via the BetterWorkspace menu "
                     + "→ Set HOT TM API Token..."));
         } else if (result.tokenUsed) {
             notes.append("\n\n").append(I18n.tr(
